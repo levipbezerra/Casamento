@@ -5,6 +5,7 @@
 'use strict';
 const PAGE=document.body.dataset.page;
 const $=id=>document.getElementById(id);
+const eventAccess=PAGE==='door'?new URLSearchParams(location.hash.slice(1)).get('entrada'):null;
 const cfg=window.WEDDING_SUPABASE||{};
 const ready=Boolean(cfg.url&&cfg.publishableKey&&window.supabase);
 const api=ready?window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
@@ -48,6 +49,13 @@ async function init(){
     await api?.auth.signOut();currentUser=null;role=null;setViewAuth(false);
   });
   if(!ready){missingSetup();return}
+  if(eventAccess){
+    const {data,error}=await doorRpc('stats');
+    if(error){$('auth-message').textContent='Este link de recepção está inválido ou expirado. Use o login normal.';return}
+    setViewAuth(true);$('logout-btn').hidden=true;$('change-password-btn').hidden=true;
+    $('account-label').textContent='Portaria · acesso temporário';
+    bindDoor();renderDoorStats(data);return;
+  }
   const {data,error}=await api.auth.getSession();
   if(error){failed(error);return}
   if(data.session)await restore(data.session.user);
@@ -546,12 +554,18 @@ function bindDoor(){
     if(e.target.closest('#confirm-entry'))await confirmEntry();
     else if(e.target.closest('#next-entry'))nextEntry();
   });
-  setInterval(()=>{if(currentUser&&!document.hidden)loadDoorStats(true)},30000);
+  setInterval(()=>{if((currentUser||eventAccess)&&!document.hidden)loadDoorStats(true)},30000);
 }
+function doorRpc(action,token){
+  if(eventAccess)return api.rpc('wedding_event_gate',{p_access:eventAccess,p_action:action,p_token:token??null});
+  const names={stats:'wedding_gate_stats',lookup:'wedding_lookup_qr',confirm:'wedding_confirm_entry'};
+  return action==='stats'?api.rpc(names[action]):api.rpc(names[action],{p_token:token});
+}
+function renderDoorStats(data){$('door-total').textContent=data.total;$('door-arrived').textContent=data.checked_in;$('door-pending').textContent=data.pending}
 async function loadDoorStats(silent=false){
   try{
-    const {data,error}=await api.rpc('wedding_gate_stats');if(error)throw error;
-    $('door-total').textContent=data.total;$('door-arrived').textContent=data.checked_in;$('door-pending').textContent=data.pending;
+    const {data,error}=await doorRpc('stats');if(error)throw error;
+    renderDoorStats(data);
   }catch(e){if(!silent)failed(e)}
 }
 async function startCamera(){
@@ -600,13 +614,13 @@ async function lookupCode(value){
   scannedToken=token;
   $('scan-result').innerHTML='<h2>Verificando convite…</h2>';
   try{
-    const {data,error}=await api.rpc('wedding_lookup_qr',{p_token:token});if(error)throw error;showDoor(data);
+    const {data,error}=await doorRpc('lookup',token);if(error)throw error;showDoor(data);
   }catch(e){failed(e);showDoor({status:'invalid'})}
 }
 async function confirmEntry(){
   const btn=$('confirm-entry');if(btn)btn.disabled=true;
   try{
-    const {data,error}=await api.rpc('wedding_confirm_entry',{p_token:scannedToken});
+    const {data,error}=await doorRpc('confirm',scannedToken);
     if(error)throw error;showDoor(data);await loadDoorStats(true);
     if(data.status==='checked_in')toast('Entrada confirmada!');
   }catch(e){failed(e)}finally{if(btn?.isConnected)btn.disabled=false}
