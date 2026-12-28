@@ -486,7 +486,13 @@
 #gift-notice{font-size:13px;margin:10px 0 16px}
 .gift-card .gift-stock{font-size:12px;color:#59606f;min-height:18px}
 .gift-card .gift-stock.sold-out{color:#a13240;font-weight:700}
-.gift-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gift-actions{display:grid;grid-template-columns:1fr;gap:8px}
+.direct-pix{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:20px 0 28px;padding:22px;background:var(--navy);color:var(--paper);border:1px solid var(--gold);border-radius:5px}
+.direct-pix .eyebrow{color:var(--amber);letter-spacing:.1em}
+.direct-pix-key{font-family:'Space Mono',monospace;font-size:clamp(20px,5vw,28px);font-weight:700;margin:8px 0;user-select:all}
+.direct-pix-name{font-size:13px;color:var(--paper-dim)}
+.direct-pix-copy{background:var(--gold);color:var(--navy);padding:12px 16px;font-weight:700;border-radius:5px}
+#direct-pix-feedback{font-size:12px;margin-top:6px}
 .gift-actions .gift-money{background:#181b28;color:#fff;border:0}
 .gift-actions .gift-physical{background:#efe5cf;color:#271f12;border:1px solid #d6be8e}
 .gift-actions .gift-physical:disabled{background:#ededed;color:#777;cursor:not-allowed}
@@ -565,7 +571,7 @@
     </div>
     <div class="info-card">
       <div class="eyebrow">Endere&ccedil;o</div>
-      <div class="big">Praia do Futuro I</div>
+      <div class="big">Dovalle Jardins</div>
       <div class="small">Rua Francisco Teixeira de Alc&acirc;ntara<br>Fortaleza &ndash; CE, 60182-360</div>
       <a class="map-link" id="map-link" href="#" target="_blank" rel="noopener">Ver no mapa &rarr;</a>
     </div>
@@ -583,7 +589,11 @@
     <span class="eyebrow">Classificados</span>
     <h2>Lista de Presentes</h2>
   </div>
-  <p class="registry-intro">Escolha um presente: contribua com o valor via Pix ou cartão, ou reserve a entrega física quando disponível. As quantidades são limitadas nos itens indicados.</p>
+  <p class="registry-intro">Escolha um presente e contribua com o valor via InfinitePay ou faça um Pix diretamente aos noivos.</p>
+  <div class="direct-pix" aria-label="Pix direto aos noivos">
+    <div><span class="eyebrow">Pix direto aos noivos · Itaú</span><div class="direct-pix-key" id="direct-pix-key">85991068369</div><span class="direct-pix-name">Levi Pinheiro Bezerra</span></div>
+    <div><button type="button" class="direct-pix-copy" id="direct-pix-copy">Copiar chave Pix</button><div id="direct-pix-feedback" role="status" aria-live="polite"></div></div>
+  </div>
 <div class="gift-search-wrap"><label for="gift-search">Pesquisar presente</label><div class="gift-search-line"><input id="gift-search" type="search" autocomplete="off" placeholder="Ex.: frigidera, panela, jogo de pratos" aria-label="Buscar por nome aproximado"><button id="gift-search-clear" type="button">Limpar</button></div><p id="gift-result-summary" aria-live="polite"></p></div>
 <div id="gift-notice" role="status" aria-live="polite"></div><div id="rooms"></div>
 <div id="gift-dialog" class="gift-dialog-shade" hidden><section class="gift-dialog" role="dialog" aria-modal="true" aria-labelledby="gift-dialog-title"><button id="gift-close" type="button" class="gift-dialog-x" aria-label="Fechar">×</button><span class="eyebrow">Um carinho para nosso lar</span><h3 id="gift-dialog-title">Escolher presente</h3><p id="gift-dialog-details"></p><div id="gift-reference"></div><form id="gift-pledge-form"><label>Seu nome<input id="gift-donor-name" required maxlength="120" autocomplete="name"></label><label>E-mail para confirmação<input id="gift-donor-email" type="email" required maxlength="180" autocomplete="email"></label><label>Mensagem aos noivos<textarea id="gift-message" maxlength="1000" rows="3" placeholder="Uma mensagem especial (opcional)"></textarea></label><label id="gift-extra-label">Valor extra (R$)<input id="gift-extra" type="number" inputmode="decimal" min="0" max="10000" step="0.01" value="0"></label><p id="gift-commitment-note" class="gift-commitment-note"></p><label class="gift-check"><input id="gift-commitment" type="checkbox" required> Confirmo que estou me comprometendo com este presente.</label><div id="gift-form-error" role="alert"></div><button type="submit" class="gift-submit" id="gift-confirm-button">Confirmar presente</button></form><div id="gift-thanks" hidden><p id="gift-thanks-text"></p><button type="button" class="gift-submit" id="gift-thanks-close">Voltar à lista</button></div></section></div>
@@ -606,8 +616,13 @@
 
 <script>
 const WPP_NUMBER = "5585991068369";
-const ADDRESS = "Rua Francisco Teixeira de Alcântara, Praia do Futuro I, Fortaleza - CE, 60182-360";
-document.getElementById('map-link').href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ADDRESS);
+document.getElementById('map-link').href = "https://www.google.com/maps/place/Dovalle+Jardins/@-3.7395304,-38.5013997,6952m/data=!3m1!1e3!4m6!3m5!1s0x7c74748e76dec15:0x30e0ed6d19c0fb56!8m2!3d-3.7369045!4d-38.4556118!16s%2Fg%2F11spy5jg0m!5m1!1e1?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D";
+document.getElementById('direct-pix-copy').addEventListener('click', async () => {
+  const key = document.getElementById('direct-pix-key').textContent.trim();
+  const feedback = document.getElementById('direct-pix-feedback');
+  try { await navigator.clipboard.writeText(key); feedback.textContent = 'Chave copiada!'; }
+  catch (_) { feedback.textContent = 'Selecione e copie a chave acima.'; }
+});
 const rsvpMsg = "Oi, Levi e Victória! Passando para confirmar minha presença no casamento de vocês no dia 28/12/2026. Mal posso esperar! 🎉";
 document.getElementById('rsvp-link').href = "https://wa.me/" + WPP_NUMBER + "?text=" + encodeURIComponent(rsvpMsg);
 
